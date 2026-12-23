@@ -21,7 +21,6 @@
   // الصوت «مسموع» بس طول ما الانترو قدامك ولسه ماخلصش
   const audible = () => on && !blocked && !videos[0].ended && ride.getBoundingClientRect().bottom > innerHeight * .6;
   const label = () => {
-    if (videos[0].readyState < 2) { fx.textContent = 'بيحمّل المشهد…'; return; }
     const playing = audible();
     fx.textContent = playing ? 'اقفل الصوت' : 'شغّل الصوت';
     fx.setAttribute('aria-pressed', playing);
@@ -145,14 +144,7 @@
     if (still) return;
     let started = false;
     const start = () => { if (!started) { started = true; if (scrollY < 5) run(0); } }; // لو الزائر سحب وهو بيحمّل، ما نشدّوش
-    // يبدأ لما يتجمّع قدّامه ٦ ثواني من الفيديو (أو ٢٠ ث انتظار على نت ضعيف)
-    const since = performance.now();
-    const ready = () => {
-      const b = videos[0].buffered;
-      const have = b.length ? b.end(0) : 0;
-      if (have >= 6 || (have > 0 && performance.now() - since > 20000)) start();
-      else setTimeout(ready, 200);
-    };
-    ready();
+    if (videos[0].readyState >= 3) start();
+    else videos[0].addEventListener('canplay', start, { once: true });
   });
 })();

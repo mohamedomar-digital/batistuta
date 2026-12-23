@@ -26,33 +26,8 @@ const videos = [...document.querySelectorAll('.shot')];
 videos.forEach(v => {
   v.addEventListener('loadedmetadata', () => { v.dataset.ready = '1'; render(); });
 });
-// الفيديو 720p متقسم أجزاء صغيرة وبيشتغل وهو بيحمّل (MediaSource)؛ لو المتصفح ما يدعمش تشتغل النسخة الخفيفة
-(() => {
-  const v = videos[0];
-  const PARTS = ["t_01.bin","t_02.bin","t_03.bin","t_04.bin","t_05.bin","t_06.bin","t_07.bin","t_08.bin","t_09.bin","t_10.bin"];
-  const TYPE = 'video/mp4; codecs="avc1.64001f,mp4a.40.2"';
-  const Source = window.ManagedMediaSource || window.MediaSource;
-  const light = () => { v.src = v.dataset.src; };
-  if (!Source || !Source.isTypeSupported(TYPE)) return light();
-  const ms = new Source();
-  v.disableRemotePlayback = true;
-  ms.addEventListener('sourceopen', async () => {
-    try {
-      const buf = ms.addSourceBuffer(TYPE);
-      ms.duration = 32;
-      const get = f => fetch(f).then(r => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); });
-      const jobs = [];
-      const fill = upto => { while (jobs.length < Math.min(upto, PARTS.length)) { const j = get(PARTS[jobs.length]); j.catch(() => {}); jobs.push(j); } };
-      for (let i = 0; i < PARTS.length; i++) {
-        fill(i + 4); // ٤ أجزاء مع بعض عشان التحميل يسبق التشغيل
-        const data = await jobs[i];
-        await new Promise((ok, fail) => { buf.onupdateend = ok; buf.onerror = fail; buf.appendBuffer(data); });
-      }
-      ms.endOfStream();
-    } catch { light(); }
-  }, { once: true });
-  v.src = URL.createObjectURL(ms);
-})();
+// ملف واحد عادي (faststart): المتصفح يعرضه وهو بينزل، من غير أي انتظار
+videos[0].src = videos[0].dataset.src;
 
 // قفزة واحدة في المرة: لو الفيديو لسه بيقدّم، ناخد آخر مكان لما يخلص
 function seek(video, time) {

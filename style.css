@@ -44,9 +44,13 @@ a:focus-visible{outline:2px solid var(--green);outline-offset:3px}
 footer{color:var(--dim);font-size:.9rem}
 
 @media (max-width:720px){
-  #list::before{left:auto;right:4px}
-  #list li:nth-child(n){width:auto;margin-inline:28px 0;translate:-40px 0}
+  /* الخط في النص والأغاني يمين وشمال زي الشاشة الكبيرة */
+  #list li{width:calc(50% - 14px);margin-bottom:36px}
+  #list li:nth-child(odd){translate:-30px 0}
+  #list li:nth-child(even){translate:30px 0}
   #list li.in:nth-child(n){translate:0 0}
+  #list h3{font-size:1.1rem;margin-top:8px}
+  #list span{font-size:.8rem}
 }
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important}
