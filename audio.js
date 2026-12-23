@@ -13,7 +13,7 @@
   const FX = .3; // المؤثرات تحت الأغنية
   const music = () => {
     const inIntro = ride.getBoundingClientRect().bottom > innerHeight * .6;
-    if (!on || blocked || document.hidden || !inIntro || song.ended) return song.pause();
+    if (!on || blocked || document.hidden || !inIntro || song.ended || videos[0].readyState < 2) return song.pause(); // الأغنية ما تسبقش الفيديو وهو بيحمّل
     if (song.paused) song.play().catch(e => { if (e.name === 'NotAllowedError') { blocked = true; label(); } });
   };
 
@@ -21,6 +21,7 @@
   // الصوت «مسموع» بس طول ما الانترو قدامك ولسه ماخلصش
   const audible = () => on && !blocked && !videos[0].ended && ride.getBoundingClientRect().bottom > innerHeight * .6;
   const label = () => {
+    if (videos[0].readyState < 2) { fx.textContent = 'بيحمّل المشهد…'; return; }
     const playing = audible();
     fx.textContent = playing ? 'اقفل الصوت' : 'شغّل الصوت';
     fx.setAttribute('aria-pressed', playing);
@@ -97,6 +98,7 @@
   }
   addEventListener('scroll', () => { music(); label(); }, { passive: true });
   videos[0].addEventListener('ended', label);
+  videos[0].addEventListener('loadeddata', label);
   fx.addEventListener('click', () => {
     if (audible()) { on = false; sound(); return; }
     replay();
