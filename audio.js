@@ -8,16 +8,17 @@
   let on = true, blocked = false, frame = 0, idle = 0, lock = 0, left = false;
 
   // أغنية «شمال يمين» (ملف من محمد): على الانترو بس: تبدأ مع أول الفيديو وتخلص معاه، وتحت مفيش صوت
-  const song = new Audio('chorus.m4a');
+  const song = new Audio('song_full.m4a');
   song.preload = 'auto';
-  song.loop = true; // تفضل شغالة طول ما انت في الانترو، حتى لو بتسحب بإيدك
+  song.loop = false; // تفضل شغالة طول ما انت في الانترو، حتى لو بتسحب بإيدك
+  const k = 1.25; // ثواني بتتشال من أول الصورة عشان «شمال يمين» تركب (ظبطها محمد)
   const FX = .3; // المؤثرات تحت الأغنية
   // الأغنية مستقلة عن الفيديو: ما بتقفش مع السحب ولا التقديم. تقف بس تحت الانترو أو لو كتمتها
   const inIntro = () => ride.getBoundingClientRect().bottom > innerHeight * .6;
   const music = () => {
-    if (!on || document.hidden || !inIntro()) return song.pause();
+    if (!on || document.hidden || (!inIntro() && !(song.currentTime > 0 && !song.ended))) return song.pause(); // لو بدأت تكمل للآخر حتى على المحطات
     if (!song.paused) return;
-    if (window.autoPlaying && (song.ended || videos[0].ended)) return; // في التشغيل التلقائي تخلص مع الفيديو
+    if (window.autoPlaying && song.ended) return; // في التشغيل التلقائي تخلص مع الفيديو
     song.play().then(() => { if (blocked) { blocked = false; videos.forEach(v => { v.muted = false; }); } label(); })
       .catch(e => { if (e.name === 'NotAllowedError') { blocked = true; label(); } });
   };
@@ -39,10 +40,11 @@
     v.playbackRate = SPEED;
     v.muted = !on || blocked;
     v.volume = FX;
-    if (Math.abs(v.currentTime - p * v.duration) > .1) v.currentTime = p * v.duration || 0;
+    const t = p ? p * v.duration : k * SPEED;
+    if (Math.abs(v.currentTime - t) > .1) v.currentTime = t || 0;
     v.addEventListener('playing', () => {
       show(v);
-      if (song.paused) song.currentTime = v.currentTime / SPEED;
+      if (song.paused) song.currentTime = Math.max(0, v.currentTime / SPEED - k);
       music();
     }, { once: true });
     v.play().catch(e => {
@@ -91,7 +93,6 @@
     if (performance.now() < lock) return;
     halt();
     render();
-    song.loop = true;
     music();
   }
   addEventListener('wheel', take, { passive: true });
