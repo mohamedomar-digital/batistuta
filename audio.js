@@ -2,6 +2,8 @@
 // أول ما الزائر يسحب (حتى من شريط الجنب) يتحكم هو لوحده، والموقع مايشدّوش تاني.
 (() => {
   const fx = document.getElementById('fx');
+  const mute = document.getElementById('mute');
+  let heard = false; // الصوت اشتغل ولو مرة؟ قبلها الزرار كبير في النص
   const SPEED = 32 / 27.5; // المشوار (٣٢ث) على قد الكورس (٢٧.٥ث)
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let on = true, blocked = false, frame = 0, idle = 0, lock = 0, left = false;
@@ -25,11 +27,14 @@
   // الصوت «مسموع» بس طول ما الانترو قدامك ولسه ماخلصش
   const audible = () => on && !blocked && inIntro();
   const label = () => {
-    const playing = audible();
-    fx.textContent = playing ? 'اقفل الصوت' : 'شغّل الصوت';
-    fx.setAttribute('aria-pressed', playing);
-    hint.textContent = on && blocked ? 'دوس في أي حتة يشتغل الصوت' : 'اسحب لتحت';
+    const big = !heard && inIntro();
+    fx.classList.toggle('big', big);
+    fx.textContent = heard ? '↻ عيد الفيديو' : '▶ شغّل الفيديو';
+    mute.hidden = !heard;
+    mute.textContent = audible() || !inIntro() && on ? 'اقفل الصوت' : 'شغّل الصوت';
+    hint.hidden = big;
   };
+  song.addEventListener('playing', () => { heard = true; label(); });
   const show = v => videos.forEach(x => x.classList.toggle('on', x === v));
 
   const v = videos[0]; // فيديو واحد متصل
@@ -121,9 +126,9 @@
   videos[0].addEventListener('ended', label);
   videos[0].addEventListener('loadeddata', label);
   fx.addEventListener('click', () => {
-    if (audible()) { on = false; sound(); return; }
     replay();
   });
+  mute.addEventListener('click', () => { on = !on; sound(); });
   document.getElementById('again').addEventListener('click', replay);
 
   // زي نسر إيفل: يطلع لفوق ويعيد الانترو من أوله بالصوت
@@ -142,7 +147,7 @@
   }
   // أول لمسة أو ضغطة في أي مكان تشغّل الصوت (السحب لوحده المتصفح ما بيعتبرهوش إذن)
   ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(type => addEventListener(type, e => {
-    if (!on || !song.paused || e.target.closest?.('#fx,#again')) return;
+    if (!on || !song.paused || e.target.closest?.('#fx,#again,#mute')) return;
     music();
   }, { capture: true }));
   ['wheel', 'touchmove'].forEach(type => addEventListener(type, () => { if (on && song.paused) music(); }, { passive: true }));

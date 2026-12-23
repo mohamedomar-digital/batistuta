@@ -68,3 +68,8 @@ footer{color:var(--dim);font-size:.9rem}
 #again{display:flex;flex-direction:column;align-items:center;gap:10px;margin:0 auto 56px;padding:8px 16px;background:none;border:0;cursor:pointer;font:600 1.1rem 'IBM Plex Sans Arabic',sans-serif;color:var(--green)}
 #again img{width:110px;height:auto;filter:drop-shadow(0 0 14px rgba(57,255,106,.55));transition:transform .25s}
 #again:hover img,#again:focus-visible img{transform:translateY(-8px) scale(1.06)}
+
+/* زرار التشغيل: كبير في النص لحد ما الصوت يشتغل */
+.audio{display:flex;gap:8px}
+#fx.big{position:fixed;left:50%;bottom:9vh;translate:-50% 0;font-size:1.35rem;font-weight:700;padding:16px 34px;background:var(--green);color:var(--bg);border-color:var(--green);box-shadow:0 0 28px var(--green);white-space:nowrap;z-index:20}
+.audio [hidden]{display:none}
