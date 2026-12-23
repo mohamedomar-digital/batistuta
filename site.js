@@ -41,10 +41,11 @@ videos.forEach(v => {
       const buf = ms.addSourceBuffer(TYPE);
       ms.duration = 32;
       const get = f => fetch(f).then(r => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); });
-      let next = get(PARTS[0]);
+      const jobs = [];
+      const fill = upto => { while (jobs.length < Math.min(upto, PARTS.length)) { const j = get(PARTS[jobs.length]); j.catch(() => {}); jobs.push(j); } };
       for (let i = 0; i < PARTS.length; i++) {
-        const data = await next;
-        if (i + 1 < PARTS.length) { next = get(PARTS[i + 1]); next.catch(() => {}); }
+        fill(i + 4); // ٤ أجزاء مع بعض عشان التحميل يسبق التشغيل
+        const data = await jobs[i];
         await new Promise((ok, fail) => { buf.onupdateend = ok; buf.onerror = fail; buf.appendBuffer(data); });
       }
       ms.endOfStream();
