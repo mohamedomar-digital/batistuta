@@ -145,12 +145,12 @@
     if (still) return;
     let started = false;
     const start = () => { if (!started) { started = true; if (scrollY < 5) run(0); } }; // لو الزائر سحب وهو بيحمّل، ما نشدّوش
-    // يبدأ لما يتجمّع قدّامه ١٠ ثواني من الفيديو (أو ٢٠ ث انتظار على نت ضعيف)
+    // يبدأ لما يتجمّع قدّامه ٦ ثواني من الفيديو (أو ٢٠ ث انتظار على نت ضعيف)
     const since = performance.now();
     const ready = () => {
       const b = videos[0].buffered;
       const have = b.length ? b.end(0) : 0;
-      if (have >= 10 || (have > 0 && performance.now() - since > 20000)) start();
+      if (have >= 6 || (have > 0 && performance.now() - since > 20000)) start();
       else setTimeout(ready, 200);
     };
     ready();

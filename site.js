@@ -29,7 +29,7 @@ videos.forEach(v => {
 // الفيديو 720p متقسم أجزاء صغيرة وبيشتغل وهو بيحمّل (MediaSource)؛ لو المتصفح ما يدعمش تشتغل النسخة الخفيفة
 (() => {
   const v = videos[0];
-  const PARTS = ["s_01.bin","s_02.bin","s_03.bin","s_04.bin","s_05.bin","s_06.bin","s_07.bin","s_08.bin","s_09.bin","s_10.bin","s_11.bin","s_12.bin","s_13.bin","s_14.bin"];
+  const PARTS = ["t_01.bin","t_02.bin","t_03.bin","t_04.bin","t_05.bin","t_06.bin","t_07.bin","t_08.bin","t_09.bin","t_10.bin"];
   const TYPE = 'video/mp4; codecs="avc1.64001f,mp4a.40.2"';
   const Source = window.ManagedMediaSource || window.MediaSource;
   const light = () => { v.src = v.dataset.src; };
