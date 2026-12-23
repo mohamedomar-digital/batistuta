@@ -26,11 +26,32 @@ const videos = [...document.querySelectorAll('.shot')];
 videos.forEach(v => {
   v.addEventListener('loadedmetadata', () => { v.dataset.ready = '1'; render(); });
 });
-// الفيديو عالي الجودة متقسم أجزاء (حد الرفع)، بيتلمّ هنا؛ ولو فشل تشتغل النسخة الخفيفة
-Promise.all(["ride_1.bin","ride_2.bin","ride_3.bin","ride_4.bin","ride_5.bin"].map(f => fetch(f).then(r => { if (!r.ok) throw 0; return r.blob(); })))
-  .then(parts => URL.createObjectURL(new Blob(parts, { type: 'video/mp4' })))
-  .catch(() => videos[0].dataset.src)
-  .then(src => { videos[0].src = src; });
+// الفيديو 720p متقسم أجزاء صغيرة وبيشتغل وهو بيحمّل (MediaSource)؛ لو المتصفح ما يدعمش تشتغل النسخة الخفيفة
+(() => {
+  const v = videos[0];
+  const PARTS = ["s_01.bin","s_02.bin","s_03.bin","s_04.bin","s_05.bin","s_06.bin","s_07.bin","s_08.bin","s_09.bin","s_10.bin","s_11.bin","s_12.bin","s_13.bin","s_14.bin"];
+  const TYPE = 'video/mp4; codecs="avc1.64001f,mp4a.40.2"';
+  const Source = window.ManagedMediaSource || window.MediaSource;
+  const light = () => { v.src = v.dataset.src; };
+  if (!Source || !Source.isTypeSupported(TYPE)) return light();
+  const ms = new Source();
+  v.disableRemotePlayback = true;
+  ms.addEventListener('sourceopen', async () => {
+    try {
+      const buf = ms.addSourceBuffer(TYPE);
+      ms.duration = 32;
+      const get = f => fetch(f).then(r => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); });
+      let next = get(PARTS[0]);
+      for (let i = 0; i < PARTS.length; i++) {
+        const data = await next;
+        if (i + 1 < PARTS.length) { next = get(PARTS[i + 1]); next.catch(() => {}); }
+        await new Promise((ok, fail) => { buf.onupdateend = ok; buf.onerror = fail; buf.appendBuffer(data); });
+      }
+      ms.endOfStream();
+    } catch { light(); }
+  }, { once: true });
+  v.src = URL.createObjectURL(ms);
+})();
 
 // قفزة واحدة في المرة: لو الفيديو لسه بيقدّم، ناخد آخر مكان لما يخلص
 function seek(video, time) {

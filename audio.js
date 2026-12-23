@@ -99,6 +99,13 @@
   addEventListener('scroll', () => { music(); label(); }, { passive: true });
   videos[0].addEventListener('ended', label);
   videos[0].addEventListener('loadeddata', label);
+  // لو النت هدّى والفيديو وقف يحمّل، الأغنية تستنى معاه وترجع من نفس النقطة
+  videos[0].addEventListener('waiting', () => song.pause());
+  videos[0].addEventListener('playing', () => {
+    if (!window.autoPlaying) return;
+    if (Math.abs(song.currentTime - videos[0].currentTime / SPEED) > .3) song.currentTime = videos[0].currentTime / SPEED;
+    music();
+  });
   fx.addEventListener('click', () => {
     if (audible()) { on = false; sound(); return; }
     replay();
