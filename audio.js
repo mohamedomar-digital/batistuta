@@ -4,26 +4,31 @@
   const fx = document.getElementById('fx');
   const SPEED = 32 / 27.5; // المشوار (٣٢ث) على قد الكورس (٢٧.٥ث)
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let on = true, blocked = false, frame = 0, idle = 0;
+  let on = true, blocked = false, frame = 0, idle = 0, lock = 0, left = false;
 
   // أغنية «شمال يمين» (ملف من محمد): على الانترو بس: تبدأ مع أول الفيديو وتخلص معاه، وتحت مفيش صوت
   const song = new Audio('chorus.m4a');
   song.preload = 'auto';
-  song.loop = false;
+  song.loop = true; // تفضل شغالة طول ما انت في الانترو، حتى لو بتسحب بإيدك
   const FX = .3; // المؤثرات تحت الأغنية
+  // الأغنية مستقلة عن الفيديو: ما بتقفش مع السحب ولا التقديم. تقف بس تحت الانترو أو لو كتمتها
+  const inIntro = () => ride.getBoundingClientRect().bottom > innerHeight * .6;
   const music = () => {
-    const inIntro = ride.getBoundingClientRect().bottom > innerHeight * .6;
-    if (!on || blocked || document.hidden || !inIntro || song.ended || videos[0].readyState < 2) return song.pause(); // الأغنية ما تسبقش الفيديو وهو بيحمّل
-    if (song.paused) song.play().catch(e => { if (e.name === 'NotAllowedError') { blocked = true; label(); } });
+    if (!on || document.hidden || !inIntro()) return song.pause();
+    if (!song.paused) return;
+    if (window.autoPlaying && (song.ended || videos[0].ended)) return; // في التشغيل التلقائي تخلص مع الفيديو
+    song.play().then(() => { if (blocked) { blocked = false; videos.forEach(v => { v.muted = false; }); } label(); })
+      .catch(e => { if (e.name === 'NotAllowedError') { blocked = true; label(); } });
   };
 
   const span = () => ride.offsetHeight - innerHeight;
   // الصوت «مسموع» بس طول ما الانترو قدامك ولسه ماخلصش
-  const audible = () => on && !blocked && !videos[0].ended && ride.getBoundingClientRect().bottom > innerHeight * .6;
+  const audible = () => on && !blocked && inIntro();
   const label = () => {
     const playing = audible();
     fx.textContent = playing ? 'اقفل الصوت' : 'شغّل الصوت';
     fx.setAttribute('aria-pressed', playing);
+    hint.textContent = on && blocked ? 'دوس في أي حتة يشتغل الصوت' : 'اسحب لتحت';
   };
   const show = v => videos.forEach(x => x.classList.toggle('on', x === v));
 
@@ -48,12 +53,13 @@
   function run(from) {
     cancelAnimationFrame(frame);
     window.autoPlaying = true;
+    song.loop = false;
     let tail = 0, last = performance.now(), set = null;
     const p = Math.max(0, from / span());
     if (p < .995) play(p); else tail = from;
     const step = now => {
       // المكان اتغير من غيرنا = الزائر ماسك السكرول
-      if (set !== null && Math.abs(scrollY - set) > 4) return take();
+      if (set !== null && performance.now() > lock && Math.abs(scrollY - set) > 4) return take();
       const dt = Math.min(50, now - last);
       last = now;
       if (tail) { // بعد المشوار يكمل على المحطات بالراحة
@@ -80,8 +86,11 @@
 
   // سحب الزائر
   function take() {
+    if (performance.now() < lock) return;
     halt();
     render();
+    song.loop = true;
+    music();
   }
   addEventListener('wheel', take, { passive: true });
   addEventListener('touchmove', take, { passive: true });
@@ -90,21 +99,27 @@
 
   function sound() {
     videos.forEach(v => { v.muted = !on || blocked; });
-    // أول تشغيل أثناء المشوار يبدأ من نفس نقطة الفيديو
-    if (window.autoPlaying && song.paused && !v.ended) song.currentTime = v.currentTime / SPEED;
     music();
     label();
   }
-  addEventListener('scroll', () => { music(); label(); }, { passive: true });
+  // نزلت تحت ورجعت للانترو: يتعاد من الأول لوحده
+  addEventListener('scroll', () => {
+    const bottom = ride.getBoundingClientRect().bottom;
+    if (bottom <= 0) left = true;
+    else if (left && bottom > innerHeight * .6 && !still) {
+      left = false;
+      lock = performance.now() + 1200;
+      halt();
+      scrollTo({ top: 0, behavior: 'instant' });
+      v.currentTime = 0;
+      song.currentTime = 0;
+      run(0);
+    }
+    music();
+    label();
+  }, { passive: true });
   videos[0].addEventListener('ended', label);
   videos[0].addEventListener('loadeddata', label);
-  // لو النت هدّى والفيديو وقف يحمّل، الأغنية تستنى معاه وترجع من نفس النقطة
-  videos[0].addEventListener('waiting', () => song.pause());
-  videos[0].addEventListener('playing', () => {
-    if (!window.autoPlaying) return;
-    if (Math.abs(song.currentTime - videos[0].currentTime / SPEED) > .3) song.currentTime = videos[0].currentTime / SPEED;
-    music();
-  });
   fx.addEventListener('click', () => {
     if (audible()) { on = false; sound(); return; }
     replay();
@@ -115,6 +130,7 @@
   function replay() {
     on = true;
     blocked = false;
+    left = false;
     clearTimeout(idle);
     halt();
     scrollTo({ top: 0, behavior: 'instant' });
@@ -124,11 +140,12 @@
     music();
     run(0);
   }
-  ['pointerup', 'keydown'].forEach(type => addEventListener(type, e => {
-    if (!blocked || e.target.closest?.('#fx,#again')) return;
-    blocked = false;
-    sound();
-  }));
+  // أول لمسة أو ضغطة في أي مكان تشغّل الصوت (السحب لوحده المتصفح ما بيعتبرهوش إذن)
+  ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(type => addEventListener(type, e => {
+    if (!on || !song.paused || e.target.closest?.('#fx,#again')) return;
+    music();
+  }, { capture: true }));
+  ['wheel', 'touchmove'].forEach(type => addEventListener(type, () => { if (on && song.paused) music(); }, { passive: true }));
 
   let resume = false;
   document.addEventListener('visibilitychange', () => {
