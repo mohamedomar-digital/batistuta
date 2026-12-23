@@ -135,9 +135,9 @@
     label();
     if (still) return;
     let started = false;
-    const start = () => { if (!started) { started = true; run(0); } };
+    const start = () => { if (!started) { started = true; if (scrollY < 5) run(0); } }; // لو الزائر سحب وهو بيحمّل، ما نشدّوش
     if (videos[0].readyState >= 4) start();
     else videos[0].addEventListener('canplaythrough', start, { once: true });
-    setTimeout(start, 3000);
+    videos[0].addEventListener('loadeddata', () => setTimeout(start, 1500), { once: true });
   });
 })();

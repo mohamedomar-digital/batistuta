@@ -25,8 +25,12 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const videos = [...document.querySelectorAll('.shot')];
 videos.forEach(v => {
   v.addEventListener('loadedmetadata', () => { v.dataset.ready = '1'; render(); });
-  v.src = v.dataset.src;
 });
+// الفيديو عالي الجودة متقسم أجزاء (حد الرفع)، بيتلمّ هنا؛ ولو فشل تشتغل النسخة الخفيفة
+Promise.all(["ride_1.bin","ride_2.bin","ride_3.bin","ride_4.bin","ride_5.bin"].map(f => fetch(f).then(r => { if (!r.ok) throw 0; return r.blob(); })))
+  .then(parts => URL.createObjectURL(new Blob(parts, { type: 'video/mp4' })))
+  .catch(() => videos[0].dataset.src)
+  .then(src => { videos[0].src = src; });
 
 // قفزة واحدة في المرة: لو الفيديو لسه بيقدّم، ناخد آخر مكان لما يخلص
 function seek(video, time) {
