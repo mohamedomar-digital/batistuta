@@ -11,7 +11,7 @@ a:focus-visible{outline:2px solid var(--green);outline-offset:3px}
 .shot{opacity:0}
 .shot.on{opacity:1}
 .stage::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,var(--bg));pointer-events:none}
-.beat{position:absolute;z-index:2;inset-inline:6vw;bottom:14svh;opacity:0;translate:0 30px;transition:opacity .35s,translate .35s;pointer-events:none}
+.beat{position:absolute;z-index:2;inset-inline:6vw;bottom:max(14svh,calc(9vh + 96px));opacity:0;translate:0 30px;transition:opacity .35s,translate .35s;pointer-events:none}
 .beat.on{opacity:1;translate:0 0}
 .beat h1{font-size:clamp(2.6rem,13vw,12rem);text-shadow:0 0 34px rgba(57,255,106,.45)}
 .beat h2{font-size:clamp(3rem,11vw,8rem)}
